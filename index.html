@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#16213e">
+  <title>WellCheck — ตรวจส่วนผสมสินค้า</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --purple: #a78bfa;
+      --blue: #60a5fa;
+      --green: #34d399;
+      --ink: #eaf0ff;
+      --muted: rgba(255, 255, 255, 0.5);
+      --faint: rgba(255, 255, 255, 0.35);
+      --card: rgba(255, 255, 255, 0.055);
+      --card-hi: rgba(255, 255, 255, 0.09);
+      --line: rgba(255, 255, 255, 0.1);
+      --r-lg: 22px;
+      --r-md: 16px;
+      --r-sm: 12px;
+      --shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.45);
+      --glow: 0 8px 24px -6px rgba(96, 165, 250, 0.5);
+    }
+
+    *,
+    *::before,
+    *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      min-height: 100dvh;
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      color: var(--ink);
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+               calc(3rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+
+    .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; }
+
+    /* ---------- Hero ---------- */
+    .hero { text-align: center; padding-top: 0.5rem; animation: fadeUp 0.8s ease both; }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--purple), var(--blue), var(--green));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin-top: 0.55rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar { width: 100%; margin-top: 1.5rem; animation: fadeUp 0.8s 0.1s ease both; }
+
+    .seg {
+      display: flex;
+      gap: 0.35rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.35rem;
+    }
+
+    .seg button {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.55rem 0.3rem;
+      border-radius: 10px;
+      min-height: auto;
+      transition: 0.15s;
+    }
+
+    .seg button .ico { font-size: 1.2rem; line-height: 1; }
+    .seg button:hover { color: #fff; background: var(--card-hi); }
+    .seg button:active { transform: scale(0.96); }
+
+    .check-for {
+      margin: 1.1rem 0 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+
+    .profile-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+
+    .pill {
+      font-size: 0.85rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+
+    .pill:hover { border-color: rgba(255, 255, 255, 0.25); }
+    .pill.active {
+      background: linear-gradient(90deg, rgba(167, 139, 250, 0.35), rgba(96, 165, 250, 0.35));
+      border-color: rgba(96, 165, 250, 0.7);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 14px -6px rgba(96, 165, 250, 0.6);
+    }
+    .pill.add { border-style: dashed; color: rgba(52, 211, 153, 0.85); font-weight: 700; }
+    .no-profile { font-size: 0.82rem; color: var(--faint); }
+
+    /* ---------- Scanner ---------- */
+    .scanner { width: 100%; margin-top: 1.6rem; animation: fadeUp 0.8s 0.15s ease both; }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 48vh;
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, rgba(99, 102, 241, 0.14), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #reader { width: 100%; height: 100%; display: none; border: none !important; }
+    .video-wrap.live #reader { display: block; }
+    #reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+    #reader img { display: none !important; }
+
+    .scan-frame {
+      position: absolute;
+      inset: 18% 12%;
+      border: 2px solid rgba(52, 211, 153, 0.75);
+      border-radius: 14px;
+      box-shadow: 0 0 0 100vmax rgba(15, 52, 96, 0.4);
+      display: none;
+      pointer-events: none;
+    }
+    .video-wrap.live .scan-frame { display: block; }
+
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      animation: scanMove 2s ease-in-out infinite;
+    }
+
+    .placeholder { text-align: center; color: var(--faint); font-weight: 300; padding: 1rem; }
+    .placeholder .glow-ring {
+      width: 84px; height: 84px; margin: 0 auto 1rem; border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    .video-wrap.live .placeholder { display: none; }
+
+    /* ---------- Controls / buttons ---------- */
+    .controls { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #fff;
+      border: none;
+      border-radius: var(--r-sm);
+      padding: 0.9rem 1.25rem;
+      min-height: 48px;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: linear-gradient(90deg, var(--purple), var(--blue)); box-shadow: var(--glow); }
+    .btn-primary:hover { box-shadow: 0 12px 32px -6px rgba(96, 165, 250, 0.65); }
+    .btn-stop { background: var(--card-hi); }
+
+    .manual { display: flex; gap: 0.5rem; }
+    .manual input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 300;
+      color: #fff;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 0.85rem 1rem;
+      min-height: 48px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .manual input::placeholder { color: var(--faint); }
+    .manual input:focus { border-color: rgba(96, 165, 250, 0.6); }
+    .manual button { background: rgba(52, 211, 153, 0.18); padding: 0.85rem 1.1rem; flex-shrink: 0; }
+
+    .hint { margin-top: 0.3rem; font-size: 0.8rem; font-weight: 300; color: var(--faint); text-align: center; }
+
+    /* ---------- Status ---------- */
+    .status { margin-top: 1.4rem; text-align: center; font-weight: 300; color: rgba(255, 255, 255, 0.6); min-height: 1.4rem; }
+    .status .dots { display: inline-flex; gap: 0.4rem; margin-left: 0.5rem; vertical-align: middle; }
+    .status .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(96, 165, 250, 0.6); animation: bounce 1.4s ease-in-out infinite; }
+    .status .dot:nth-child(2) { animation-delay: 0.2s; background: rgba(167, 139, 250, 0.6); }
+    .status .dot:nth-child(3) { animation-delay: 0.4s; background: rgba(52, 211, 153, 0.6); }
+
+    /* ---------- Result ---------- */
+    .result { width: 100%; margin-top: 1.4rem; display: none; }
+    .result.show { display: block; animation: fadeUp 0.6s ease both; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 1.4rem;
+      box-shadow: var(--shadow);
+    }
+
+    .product-head { display: flex; gap: 1rem; align-items: center; }
+    .product-head img { width: 68px; height: 68px; object-fit: cover; border-radius: var(--r-sm); background: var(--card-hi); flex-shrink: 0; }
+    .product-head .grow { flex: 1; min-width: 0; }
+    .product-name { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+    .product-brand { margin-top: 0.2rem; font-size: 0.82rem; font-weight: 300; color: var(--muted); }
+
+    .fav-btn { background: none; border: none; font-size: 1.5rem; padding: 0.2rem; min-height: auto; line-height: 1; flex-shrink: 0; filter: grayscale(1) opacity(0.45); transition: 0.15s; }
+    .fav-btn.on { filter: none; transform: scale(1.1); }
+
+    .section-title {
+      margin: 1.4rem 0 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+
+    .ingredients-text { font-size: 0.9rem; font-weight: 300; line-height: 1.65; color: rgba(255, 255, 255, 0.85); }
+
+    /* personal alerts */
+    .person-alert { border-radius: var(--r-md); padding: 0.9rem 1.05rem; margin-bottom: 0.6rem; }
+    .person-alert.danger { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .person-alert.caution { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .person-alert.safe { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .person-alert .who { font-weight: 700; font-size: 0.96rem; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.4rem; }
+    .person-alert ul { list-style: none; }
+    .person-alert li { font-size: 0.87rem; font-weight: 300; line-height: 1.55; padding-left: 1.1rem; position: relative; }
+    .person-alert li::before { content: '•'; position: absolute; left: 0.2rem; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.3rem; }
+    .badge { font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.35rem; }
+    .badge.green { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+    .badge.blue { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    .badge.amber { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+    .badge.red { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+
+    .warnings { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.3rem; }
+    .warn { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.8rem 1rem; border-radius: var(--r-sm); font-size: 0.88rem; font-weight: 300; line-height: 1.45; }
+    .warn.high { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.25); }
+    .warn.med { background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.22); }
+    .warn .icon { font-size: 1.1rem; line-height: 1.3; }
+    .warn strong { font-weight: 700; }
+
+    .ok-msg { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: var(--r-sm); background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.25); font-weight: 300; font-size: 0.88rem; }
+
+    .allergen-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
+    .allergen { font-size: 0.8rem; font-weight: 300; padding: 0.3rem 0.65rem; border-radius: 8px; background: rgba(248, 113, 113, 0.14); color: #fca5a5; }
+
+    .disclaimer { margin-top: 1.2rem; font-size: 0.74rem; font-weight: 300; line-height: 1.5; color: var(--faint); text-align: center; }
+    .error-box { background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.25); border-radius: var(--r-md); padding: 1.25rem; text-align: center; font-weight: 300; color: #fca5a5; }
+
+    /* ---------- Overlay / bottom sheet ---------- */
+    .overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(8, 12, 24, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay.show { display: flex; animation: fade 0.25s ease; }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1b2a4a, #16213e);
+      border: 1px solid var(--line);
+      border-bottom: none;
+      border-radius: 24px 24px 0 0;
+      padding: 1.4rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom));
+      animation: slideUp 0.3s ease;
+    }
+
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+    .sheet-head h2 { font-size: 1.2rem; font-weight: 700; }
+    .close-btn { background: var(--card-hi); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.9rem; min-height: auto; }
+
+    .list-item {
+      display: flex; align-items: center; gap: 0.85rem;
+      padding: 0.75rem; border-radius: var(--r-md);
+      background: var(--card); border: 1px solid var(--line);
+      margin-bottom: 0.55rem;
+    }
+    .list-item img, .list-item .li-img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: var(--card-hi); flex-shrink: 0; }
+    .list-item .grow { flex: 1; min-width: 0; cursor: pointer; }
+    .list-item .li-name { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item .li-sub { font-size: 0.76rem; font-weight: 300; color: var(--faint); margin-top: 0.15rem; }
+    .icon-btn { background: var(--card-hi); border-radius: 9px; padding: 0.5rem 0.65rem; font-size: 0.95rem; min-height: auto; flex-shrink: 0; }
+    .icon-btn.danger { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+
+    .empty { text-align: center; color: var(--faint); font-weight: 300; line-height: 1.6; padding: 2rem 1rem; }
+
+    .field { margin-bottom: 1.2rem; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 0.5rem; }
+    .field input[type=text] {
+      width: 100%;
+      font-family: inherit; font-size: 1rem; font-weight: 300; color: #fff;
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--r-sm); padding: 0.78rem 1rem; min-height: 48px; outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus { border-color: rgba(96, 165, 250, 0.6); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip {
+      font-size: 0.85rem; font-weight: 300;
+      padding: 0.42rem 0.8rem; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line);
+      color: rgba(255, 255, 255, 0.7); cursor: pointer; user-select: none; transition: 0.15s;
+    }
+    .chip.on { background: rgba(96, 165, 250, 0.25); border-color: rgba(96, 165, 250, 0.6); color: #fff; }
+    .chip.allergen-on { background: rgba(248, 113, 113, 0.22); border-color: rgba(248, 113, 113, 0.55); color: #fff; }
+
+    .row-btns { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+    .btn-save { flex: 1; background: linear-gradient(90deg, var(--purple), var(--blue)); box-shadow: var(--glow); }
+    .btn-del { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+    .btn-ghost { background: var(--card-hi); }
+
+    .clear-all { width: 100%; background: rgba(248, 113, 113, 0.15); color: #fca5a5; margin-bottom: 1rem; font-size: 0.9rem; }
+
+    /* ---------- Responsive: center modal on bigger screens ---------- */
+    @media (min-width: 640px) {
+      .overlay { align-items: center; }
+      .sheet { border-radius: 24px; border-bottom: 1px solid var(--line); max-height: 85vh; }
+    }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+    @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+    @keyframes scanMove { 0% { top: 8%; } 50% { top: 92%; } 100% { top: 8%; } }
+    @keyframes slideUp { from { transform: translateY(40px); } to { transform: translateY(0); } }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header class="hero">
+      <h1>WellCheck</h1>
+      <p class="subtitle">สแกนก่อนกิน · รู้ทันส่วนผสม</p>
+    </header>
+
+    <nav class="toolbar">
+      <div class="seg">
+        <button id="profilesBtn"><span class="ico">👤</span><span>โปรไฟล์</span></button>
+        <button id="historyBtn"><span class="ico">🕘</span><span>ประวัติ</span></button>
+        <button id="favBtn"><span class="ico">⭐</span><span>โปรด</span></button>
+      </div>
+      <p class="check-for">กำลังเช็คให้</p>
+      <div class="profile-pills" id="profilePills"></div>
+    </nav>
+
+    <section class="scanner">
+      <div class="video-wrap" id="videoWrap">
+        <div id="reader"></div>
+        <div class="scan-frame"><div class="scan-line"></div></div>
+        <div class="placeholder" id="placeholder">
+          <div class="glow-ring"></div>
+          กดเริ่มสแกน แล้วเล็งบาร์โค้ดให้อยู่ในกรอบ
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-primary" id="startBtn">📷 เริ่มสแกนบาร์โค้ด</button>
+        <button class="btn-stop" id="stopBtn" style="display:none">หยุดสแกน</button>
+        <div class="manual">
+          <input type="text" id="manualInput" inputmode="numeric"
+                 placeholder="หรือพิมพ์เลขบาร์โค้ดเอง เช่น 8850123456789">
+          <button id="manualBtn">ค้นหา</button>
+        </div>
+        <p class="hint" id="cameraHint"></p>
+      </div>
+    </section>
+
+    <div class="status" id="status"></div>
+    <section class="result" id="result"></section>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    /* ===================== Config ===================== */
+    const OFF_API = 'https://world.openfoodfacts.org/api/v2/product/';
+    const FIELDS = ['product_name', 'product_name_th', 'brands', 'image_front_small_url', 'image_url',
+      'ingredients_text', 'ingredients_text_th', 'allergens_tags', 'additives_tags',
+      'nutriscore_grade', 'nova_group', 'nutriments', 'quantity',
+      'ingredients_analysis_tags', 'labels_tags'].join(',');
+
+    const LS = {
+      profiles: 'wellcheck_profiles',
+      active: 'wellcheck_active',
+      history: 'wellcheck_history',
+      favorites: 'wellcheck_favorites',
+    };
+
+    // สารก่อภูมิแพ้ยอดนิยม → keyword สำหรับจับในส่วนผสม (ไทย+อังกฤษ)
+    const COMMON_ALLERGENS = [
+      { label: 'ถั่วลิสง', keywords: ['peanut', 'arachis', 'ถั่วลิสง'] },
+      { label: 'ถั่วเปลือกแข็ง', keywords: ['almond', 'cashew', 'walnut', 'hazelnut', 'pistachio', 'อัลมอนด์', 'เม็ดมะม่วง', 'วอลนัท'] },
+      { label: 'นม/แลคโตส', keywords: ['milk', 'lactose', 'whey', 'casein', 'นม', 'แลคโตส', 'เวย์'] },
+      { label: 'ไข่', keywords: ['egg', 'albumin', 'ไข่'] },
+      { label: 'กลูเตน/ข้าวสาลี', keywords: ['gluten', 'wheat', 'barley', 'กลูเตน', 'ข้าวสาลี', 'แป้งสาลี'] },
+      { label: 'ถั่วเหลือง', keywords: ['soy', 'soya', 'soybean', 'ถั่วเหลือง'] },
+      { label: 'กุ้ง/ปู/หอย', keywords: ['shrimp', 'prawn', 'crab', 'shellfish', 'crustacean', 'mollusc', 'กุ้ง', 'ปู', 'หอย'] },
+      { label: 'ปลา', keywords: ['fish', 'anchovy', 'ปลา'] },
+      { label: 'งา', keywords: ['sesame', 'งา'] },
+      { label: 'ผงชูรส (MSG)', keywords: ['monosodium glutamate', 'msg', 'e621', 'ผงชูรส'] },
+    ];
+
+    const DIETS = [
+      { id: 'vegan', label: 'เจ (ไม่มีสัตว์)' },
+      { id: 'vegetarian', label: 'มังสวิรัติ' },
+      { id: 'halal', label: 'ฮาลาล' },
+      { id: 'nopork', label: 'ไม่กินหมู' },
+    ];
+
+    const GOALS = [
+      { id: 'sugar', label: 'คุมน้ำตาล (เบาหวาน)' },
+      { id: 'sodium', label: 'คุมโซเดียม (ความดัน)' },
+      { id: 'fat', label: 'คุมไขมัน' },
+    ];
+
+    const PORK_KW = ['pork', 'lard', 'bacon', 'ham', 'prosciutto', 'หมู'];
+    const ALCOHOL_KW = ['alcohol', 'ethanol', 'wine', 'rum', 'beer', 'liquor', 'แอลกอฮอล', 'เหล้า', 'สุรา', 'เบียร์', 'ไวน์'];
+
+    const ADDITIVE_NOTES = {
+      'en:e621': 'ผงชูรส (MSG) — บางคนแพ้ ปวดหัว',
+      'en:e951': 'แอสปาร์แตม — สารให้ความหวานแทนน้ำตาล',
+      'en:e211': 'โซเดียมเบนโซเอต — สารกันบูด',
+      'en:e220': 'ซัลเฟอร์ไดออกไซด์ — อาจกระตุ้นหอบหืด',
+      'en:e102': 'ตาร์ตราซีน (สีเหลือง) — อาจกระตุ้นภูมิแพ้/สมาธิสั้น',
+      'en:e110': 'สีเหลืองส้ม — อาจกระตุ้นภูมิแพ้',
+      'en:e129': 'สีแดง Allura — อาจกระตุ้นสมาธิสั้นในเด็ก',
+      'en:e250': 'โซเดียมไนไตรท์ — สารกันบูดในเนื้อแปรรูป',
+      'en:e950': 'อะซีซัลเฟม-เค — สารให้ความหวาน',
+      'en:e955': 'ซูคราโลส — สารให้ความหวาน',
+    };
+
+    const NUTRI_LABEL = {
+      a: { cls: 'green', text: 'Nutri-Score A · ดีต่อสุขภาพ' },
+      b: { cls: 'green', text: 'Nutri-Score B · ค่อนข้างดี' },
+      c: { cls: 'amber', text: 'Nutri-Score C · ปานกลาง' },
+      d: { cls: 'amber', text: 'Nutri-Score D · ควรระวัง' },
+      e: { cls: 'red', text: 'Nutri-Score E · ควรเลี่ยง' },
+    };
+    const NOVA_LABEL = {
+      1: { cls: 'green', text: 'NOVA 1 · อาหารไม่แปรรูป' },
+      2: { cls: 'blue', text: 'NOVA 2 · ส่วนผสมปรุงอาหาร' },
+      3: { cls: 'amber', text: 'NOVA 3 · แปรรูป' },
+      4: { cls: 'red', text: 'NOVA 4 · แปรรูปสูง (Ultra-processed)' },
+    };
+
+    /* ===================== State ===================== */
+    let state = {
+      profiles: load(LS.profiles, []),
+      activeIds: load(LS.active, []),
+      history: load(LS.history, []),
+      favorites: load(LS.favorites, []),
+    };
+    let lastProduct = null;
+    let lastBarcode = null;
+
+    function load(key, def) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+    }
+    function save() {
+      localStorage.setItem(LS.profiles, JSON.stringify(state.profiles));
+      localStorage.setItem(LS.active, JSON.stringify(state.activeIds));
+      localStorage.setItem(LS.history, JSON.stringify(state.history));
+      localStorage.setItem(LS.favorites, JSON.stringify(state.favorites));
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+    /* ===================== DOM ===================== */
+    const els = {
+      videoWrap: document.getElementById('videoWrap'),
+      startBtn: document.getElementById('startBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      manualInput: document.getElementById('manualInput'),
+      manualBtn: document.getElementById('manualBtn'),
+      cameraHint: document.getElementById('cameraHint'),
+      status: document.getElementById('status'),
+      result: document.getElementById('result'),
+      profilePills: document.getElementById('profilePills'),
+      profilesBtn: document.getElementById('profilesBtn'),
+      historyBtn: document.getElementById('historyBtn'),
+      favBtn: document.getElementById('favBtn'),
+      overlay: document.getElementById('overlay'),
+      sheet: document.getElementById('sheet'),
+    };
+
+    function esc(s) {
+      return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    /* ===================== Camera (html5-qrcode — รองรับ iPhone) ===================== */
+    let html5qr = null, scanHandled = false;
+    const scanLibReady = typeof Html5Qrcode !== 'undefined';
+    if (!scanLibReady) {
+      els.cameraHint.textContent = 'โหลดตัวสแกนไม่ได้ (ต้องต่ออินเทอร์เน็ต) — พิมพ์เลขบาร์โค้ดเองได้เลย';
+      els.startBtn.disabled = true;
+    }
+
+    function setStatus(text, loading = false) {
+      els.status.innerHTML = !text ? '' : text + (loading
+        ? '<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>' : '');
+    }
+
+    // map ชื่อ format → enum ของไลบรารี (เฉพาะที่รองรับ)
+    function supportedFormats() {
+      const F = window.Html5QrcodeSupportedFormats || {};
+      return ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128', 'CODE_39', 'ITF', 'CODABAR']
+        .map(k => F[k]).filter(v => v !== undefined);
+    }
+
+    async function startScan() {
+      if (!scanLibReady) return;
+      try {
+        scanHandled = false;
+        html5qr = new Html5Qrcode('reader', { formatsToSupport: supportedFormats(), verbose: false });
+        els.videoWrap.classList.add('live');
+        els.startBtn.style.display = 'none';
+        els.stopBtn.style.display = 'block';
+        els.cameraHint.textContent = '';
+        setStatus('กำลังเล็งหาบาร์โค้ด', true);
+        await html5qr.start(
+          { facingMode: 'environment' },
+          { fps: 10 },
+          (decodedText) => {
+            if (scanHandled) return;
+            scanHandled = true;
+            stopScan();
+            lookup(decodedText);
+          },
+          () => { } // ไม่พบในเฟรมนี้ — เงียบไว้
+        );
+      } catch (err) {
+        await stopScan();
+        setStatus('');
+        els.cameraHint.textContent = 'เปิดกล้องไม่ได้: ' + (err && (err.message || err)) + ' — พิมพ์บาร์โค้ดเองได้เลย';
+      }
+    }
+
+    async function stopScan() {
+      if (html5qr) {
+        try { await html5qr.stop(); } catch (e) { }
+        try { html5qr.clear(); } catch (e) { }
+        html5qr = null;
+      }
+      els.videoWrap.classList.remove('live');
+      els.startBtn.style.display = 'block';
+      els.stopBtn.style.display = 'none';
+    }
+
+    els.startBtn.addEventListener('click', startScan);
+    els.stopBtn.addEventListener('click', () => { stopScan(); setStatus(''); });
+    els.manualBtn.addEventListener('click', () => { const v = els.manualInput.value.trim(); if (v) lookup(v); });
+    els.manualInput.addEventListener('keydown', e => { if (e.key === 'Enter') els.manualBtn.click(); });
+
+    /* ===================== Lookup ===================== */
+    async function lookup(barcode) {
+      barcode = String(barcode).replace(/\D/g, '');
+      if (!barcode) return;
+      closeOverlay();
+      els.result.classList.remove('show');
+      setStatus('กำลังค้นหาบาร์โค้ด ' + barcode, true);
+      try {
+        const res = await fetch(OFF_API + barcode + '.json?fields=' + FIELDS);
+        const data = await res.json();
+        setStatus('');
+        if (data.status === 1 && data.product) {
+          lastProduct = data.product; lastBarcode = barcode;
+          addHistory(data.product, barcode);
+          render(data.product, barcode);
+        } else { renderNotFound(barcode); }
+      } catch (err) { setStatus(''); renderError(err.message || 'เชื่อมต่อไม่ได้'); }
+    }
+
+    /* ===================== Analysis ===================== */
+    function haystack(p) {
+      return [(p.allergens_tags || []).join(' '), p.ingredients_text, p.ingredients_text_th,
+        (p.labels_tags || []).join(' ')].join(' ').toLowerCase();
+    }
+    function hasTag(tags, t) { return (tags || []).indexOf(t) !== -1; }
+    function kwHit(hay, kws) { return kws.some(k => hay.indexOf(k.toLowerCase()) !== -1); }
+
+    // วิเคราะห์เทียบโปรไฟล์ → คืน {who, level, issues[]}
+    function analyzeProfile(p, prof) {
+      const hay = haystack(p);
+      const n = p.nutriments || {};
+      const issues = [];
+      let level = 'safe';
+
+      // ของแพ้
+      (prof.allergens || []).forEach(a => {
+        if (kwHit(hay, a.keywords)) { issues.push({ sev: 'danger', text: '⛔ มี ' + a.label + ' ที่แพ้!' }); level = 'danger'; }
+      });
+
+      // อาหาร
+      const analysis = p.ingredients_analysis_tags || [];
+      (prof.diets || []).forEach(d => {
+        if (d === 'vegan') {
+          if (hasTag(analysis, 'en:non-vegan')) { issues.push({ sev: 'danger', text: '⛔ ไม่ใช่อาหารเจ (มีส่วนผสมจากสัตว์)' }); level = 'danger'; }
+          else if (hasTag(analysis, 'en:maybe-vegan') || hasTag(analysis, 'en:vegan-status-unknown')) { issues.push({ sev: 'caution', text: '⚠️ ไม่ชัวร์ว่าเป็นเจ — เช็คฉลาก' }); if (level === 'safe') level = 'caution'; }
+        }
+        if (d === 'vegetarian') {
+          if (hasTag(analysis, 'en:non-vegetarian')) { issues.push({ sev: 'danger', text: '⛔ ไม่ใช่มังสวิรัติ (มีเนื้อสัตว์)' }); level = 'danger'; }
+          else if (hasTag(analysis, 'en:maybe-vegetarian') || hasTag(analysis, 'en:vegetarian-status-unknown')) { issues.push({ sev: 'caution', text: '⚠️ ไม่ชัวร์ว่ามังสวิรัติ — เช็คฉลาก' }); if (level === 'safe') level = 'caution'; }
+        }
+        if (d === 'halal') {
+          if (kwHit(hay, PORK_KW)) { issues.push({ sev: 'danger', text: '⛔ มีหมู — ผิดหลักฮาลาล' }); level = 'danger'; }
+          if (kwHit(hay, ALCOHOL_KW)) { issues.push({ sev: 'danger', text: '⛔ มีแอลกอฮอล์ — ผิดหลักฮาลาล' }); level = 'danger'; }
+          if (kwHit(hay, ['gelatin', 'เจลาติน']) && !kwHit(hay, PORK_KW)) { issues.push({ sev: 'caution', text: '⚠️ มีเจลาติน — เช็คว่าเป็นฮาลาลไหม' }); if (level === 'safe') level = 'caution'; }
+        }
+        if (d === 'nopork') {
+          if (kwHit(hay, PORK_KW)) { issues.push({ sev: 'danger', text: '⛔ มีส่วนผสมจากหมู' }); level = 'danger'; }
+          if (kwHit(hay, ['gelatin', 'เจลาติน'])) { issues.push({ sev: 'caution', text: '⚠️ มีเจลาติน — อาจมาจากหมู' }); if (level === 'safe') level = 'caution'; }
+        }
+      });
+
+      // เป้าสุขภาพ (เกณฑ์เข้มกว่าทั่วไป)
+      const salt = n.salt_100g != null ? n.salt_100g : (n.sodium_100g != null ? n.sodium_100g * 2.5 : null);
+      (prof.goals || []).forEach(g => {
+        if (g === 'sugar' && n.sugars_100g != null && n.sugars_100g > 5) {
+          issues.push({ sev: n.sugars_100g > 22.5 ? 'danger' : 'caution', text: '🍬 น้ำตาล ' + n.sugars_100g + 'g/100g — เกินเป้าคุมน้ำตาล' });
+          if (n.sugars_100g > 22.5) level = 'danger'; else if (level === 'safe') level = 'caution';
+        }
+        if (g === 'sodium' && salt != null && salt > 0.3) {
+          issues.push({ sev: salt > 1.5 ? 'danger' : 'caution', text: '🧂 เกลือ ~' + salt.toFixed(2) + 'g/100g — เกินเป้าคุมโซเดียม' });
+          if (salt > 1.5) level = 'danger'; else if (level === 'safe') level = 'caution';
+        }
+        if (g === 'fat' && n['saturated-fat_100g'] != null && n['saturated-fat_100g'] > 1.5) {
+          issues.push({ sev: n['saturated-fat_100g'] > 5 ? 'danger' : 'caution', text: '🧈 ไขมันอิ่มตัว ' + n['saturated-fat_100g'] + 'g/100g — เกินเป้าคุมไขมัน' });
+          if (n['saturated-fat_100g'] > 5) level = 'danger'; else if (level === 'safe') level = 'caution';
+        }
+      });
+
+      return { who: prof.name, level, issues };
+    }
+
+    // เกณฑ์ FSA ทั่วไป (ต่อ 100g)
+    function analyzeNutriments(n) {
+      if (!n) return [];
+      const warns = [];
+      const check = (val, med, high, label, unit, advice) => {
+        if (val == null || isNaN(val)) return;
+        if (val > high) warns.push({ level: 'high', label, detail: `${val}${unit} ต่อ 100g — สูง`, advice });
+        else if (val > med) warns.push({ level: 'med', label, detail: `${val}${unit} ต่อ 100g — ปานกลาง`, advice });
+      };
+      check(n.sugars_100g, 5, 22.5, 'น้ำตาลสูง', 'g', 'เสี่ยงเบาหวาน/น้ำหนักขึ้น ควรจำกัดปริมาณ');
+      check(n['saturated-fat_100g'], 1.5, 5, 'ไขมันอิ่มตัวสูง', 'g', 'เสี่ยงคอเลสเตอรอล/โรคหัวใจ');
+      check(n.fat_100g, 3, 17.5, 'ไขมันรวมสูง', 'g', 'ให้พลังงานสูง ควรกินแต่พอดี');
+      const salt = n.salt_100g != null ? n.salt_100g : (n.sodium_100g != null ? n.sodium_100g * 2.5 : null);
+      check(salt, 0.3, 1.5, 'โซเดียม/เกลือสูง', 'g', 'เสี่ยงความดันโลหิตสูง ไตทำงานหนัก');
+      return warns;
+    }
+
+    /* ===================== Render result ===================== */
+    function render(p, barcode) {
+      const name = p.product_name_th || p.product_name || 'ไม่ทราบชื่อสินค้า';
+      const img = p.image_front_small_url || p.image_url || '';
+      const ingredients = p.ingredients_text_th || p.ingredients_text || '';
+      const isFav = state.favorites.some(f => f.barcode === barcode);
+
+      let html = '<div class="card">';
+
+      // head
+      html += '<div class="product-head">';
+      if (img) html += `<img src="${esc(img)}" alt="">`;
+      html += '<div class="grow">';
+      html += `<div class="product-name">${esc(name)}</div>`;
+      const brandLine = [p.brands, p.quantity].filter(Boolean).join(' · ');
+      if (brandLine) html += `<div class="product-brand">${esc(brandLine)}</div>`;
+      html += `<div class="product-brand">บาร์โค้ด: ${esc(barcode)}</div>`;
+      html += '</div>';
+      html += `<button class="fav-btn ${isFav ? 'on' : ''}" id="favToggle" title="บันทึกรายการโปรด">⭐</button>`;
+      html += '</div>';
+
+      // personal alerts
+      const activeProfiles = state.profiles.filter(pr => state.activeIds.includes(pr.id));
+      if (activeProfiles.length) {
+        html += '<div class="section-title">ผลตรวจรายบุคคล</div>';
+        activeProfiles.forEach(pr => {
+          const r = analyzeProfile(p, pr);
+          const icon = r.level === 'danger' ? '⛔' : r.level === 'caution' ? '⚠️' : '✅';
+          html += `<div class="person-alert ${r.level}"><div class="who">${icon} ${esc(r.who)}</div>`;
+          if (r.issues.length) {
+            html += '<ul>' + r.issues.map(i => `<li>${esc(i.text)}</li>`).join('') + '</ul>';
+          } else {
+            html += '<div style="font-size:0.88rem;font-weight:300">ปลอดภัย ไม่พบสิ่งที่ตั้งไว้ว่าต้องเลี่ยง</div>';
+          }
+          html += '</div>';
+        });
+      }
+
+      // health badges
+      const badges = [];
+      const ns = NUTRI_LABEL[(p.nutriscore_grade || '').toLowerCase()];
+      if (ns) badges.push(`<span class="badge ${ns.cls}">${ns.text}</span>`);
+      const nova = NOVA_LABEL[p.nova_group];
+      if (nova) badges.push(`<span class="badge ${nova.cls}">${nova.text}</span>`);
+      if (badges.length) {
+        html += '<div class="section-title">คะแนนสุขภาพ</div><div class="badges">' + badges.join('') + '</div>';
+      }
+
+      // general warnings
+      const warns = analyzeNutriments(p.nutriments);
+      const addNotes = (p.additives_tags || []).filter(t => ADDITIVE_NOTES[t]).map(t => ADDITIVE_NOTES[t]);
+      html += '<div class="section-title">สิ่งที่ควรระวัง</div>';
+      if (warns.length || addNotes.length) {
+        html += '<div class="warnings">';
+        warns.forEach(w => {
+          html += `<div class="warn ${w.level}"><span class="icon">${w.level === 'high' ? '⚠️' : '🔸'}</span>`
+            + `<div><strong>${esc(w.label)}</strong> — ${esc(w.detail)}<br>${esc(w.advice)}</div></div>`;
+        });
+        addNotes.forEach(note => { html += `<div class="warn med"><span class="icon">🧪</span><div>${esc(note)}</div></div>`; });
+        html += '</div>';
+      } else {
+        html += '<div class="ok-msg"><span>✅</span> ไม่พบสารที่ต้องระวังเป็นพิเศษจากข้อมูลที่มี</div>';
+      }
+
+      // allergens
+      const allergens = (p.allergens_tags || []).map(t => t.replace(/^en:/, '').replace(/-/g, ' '));
+      if (allergens.length) {
+        html += '<div class="section-title">สารก่อภูมิแพ้</div><div class="allergen-tags">';
+        allergens.forEach(a => html += `<span class="allergen">${esc(a)}</span>`);
+        html += '</div>';
+      }
+
+      // ingredients
+      html += '<div class="section-title">ส่วนผสมทั้งหมด</div>';
+      html += ingredients ? `<div class="ingredients-text">${esc(ingredients)}</div>`
+        : '<div class="ingredients-text" style="opacity:.5">ไม่มีข้อมูลส่วนผสมในฐานข้อมูล</div>';
+
+      html += '</div>';
+      html += '<p class="disclaimer">ข้อมูลจาก Open Food Facts (ฐานข้อมูลเปิดโดยอาสาสมัคร) อาจไม่ครบหรือไม่อัปเดต '
+        + 'โปรดอ่านฉลากจริงประกอบ และปรึกษาแพทย์/นักโภชนาการสำหรับคำแนะนำเฉพาะบุคคล</p>';
+
+      els.result.innerHTML = html;
+      els.result.classList.add('show');
+      document.getElementById('favToggle').addEventListener('click', () => toggleFav(p, barcode));
+      els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderNotFound(barcode) {
+      els.result.innerHTML = `<div class="error-box">ไม่พบสินค้าบาร์โค้ด <strong>${esc(barcode)}</strong> ในฐานข้อมูล Open Food Facts<br><br>ลองสแกนสินค้าอื่น หรือช่วยเพิ่มข้อมูลได้ที่ openfoodfacts.org</div>`;
+      els.result.classList.add('show');
+      els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function renderError(msg) {
+      els.result.innerHTML = `<div class="error-box">เกิดข้อผิดพลาด: ${esc(msg)}<br>ลองใหม่อีกครั้ง</div>`;
+      els.result.classList.add('show');
+    }
+
+    /* ===================== History & Favorites ===================== */
+    function summaryOf(p, barcode) {
+      return {
+        barcode,
+        name: p.product_name_th || p.product_name || 'ไม่ทราบชื่อ',
+        img: p.image_front_small_url || p.image_url || '',
+        grade: (p.nutriscore_grade || '').toUpperCase(),
+        time: Date.now(),
+      };
+    }
+    function addHistory(p, barcode) {
+      state.history = state.history.filter(h => h.barcode !== barcode);
+      state.history.unshift(summaryOf(p, barcode));
+      state.history = state.history.slice(0, 50);
+      save();
+    }
+    function toggleFav(p, barcode) {
+      const i = state.favorites.findIndex(f => f.barcode === barcode);
+      if (i === -1) state.favorites.unshift(summaryOf(p, barcode));
+      else state.favorites.splice(i, 1);
+      save();
+      const btn = document.getElementById('favToggle');
+      if (btn) btn.classList.toggle('on', i === -1);
+    }
+
+    function timeAgo(t) {
+      const d = (Date.now() - t) / 1000;
+      if (d < 60) return 'เมื่อสักครู่';
+      if (d < 3600) return Math.floor(d / 60) + ' นาทีที่แล้ว';
+      if (d < 86400) return Math.floor(d / 3600) + ' ชม.ที่แล้ว';
+      return Math.floor(d / 86400) + ' วันที่แล้ว';
+    }
+
+    /* ===================== Profile pills ===================== */
+    function renderPills() {
+      let html = '';
+      if (!state.profiles.length) {
+        html = '<button class="pill add" data-add="1">+ สร้างโปรไฟล์</button>'
+          + '<span class="no-profile">ยังไม่มีโปรไฟล์ — สร้างเพื่อเตือนของแพ้เฉพาะคุณ</span>';
+      } else {
+        state.profiles.forEach(pr => {
+          const on = state.activeIds.includes(pr.id);
+          html += `<span class="pill ${on ? 'active' : ''}" data-id="${pr.id}">${on ? '✓ ' : ''}${esc(pr.name)}</span>`;
+        });
+        html += '<button class="pill add" data-add="1">+ เพิ่ม</button>';
+      }
+      els.profilePills.innerHTML = html;
+      els.profilePills.querySelectorAll('[data-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.id;
+          const i = state.activeIds.indexOf(id);
+          if (i === -1) state.activeIds.push(id); else state.activeIds.splice(i, 1);
+          save(); renderPills();
+          if (lastProduct) render(lastProduct, lastBarcode); // เช็คใหม่ตามโปรไฟล์ที่เลือก
+        });
+      });
+      const addBtn = els.profilePills.querySelector('[data-add]');
+      if (addBtn) addBtn.addEventListener('click', () => openProfileEditor(null));
+    }
+
+    /* ===================== Overlay ===================== */
+    function openOverlay() { els.overlay.classList.add('show'); }
+    function closeOverlay() { els.overlay.classList.remove('show'); }
+    els.overlay.addEventListener('click', e => { if (e.target === els.overlay) closeOverlay(); });
+
+    function sheetHead(title) {
+      return `<div class="sheet-head"><h2>${title}</h2><button class="close-btn" id="sheetClose">ปิด</button></div>`;
+    }
+    function bindClose() { document.getElementById('sheetClose').addEventListener('click', closeOverlay); }
+
+    /* ---- Profiles list ---- */
+    function openProfiles() {
+      let html = sheetHead('👤 โปรไฟล์');
+      if (!state.profiles.length) {
+        html += '<div class="empty">ยังไม่มีโปรไฟล์<br>สร้างโปรไฟล์เพื่อให้ระบบเตือนของแพ้/อาหารที่เลี่ยงเฉพาะแต่ละคน</div>';
+      } else {
+        state.profiles.forEach(pr => {
+          const tags = [];
+          if (pr.allergens?.length) tags.push(pr.allergens.length + ' ของแพ้');
+          if (pr.diets?.length) tags.push(pr.diets.map(d => DIETS.find(x => x.id === d)?.label).filter(Boolean).join(', '));
+          if (pr.goals?.length) tags.push(pr.goals.map(g => GOALS.find(x => x.id === g)?.label).filter(Boolean).join(', '));
+          html += `<div class="list-item"><div class="grow" data-edit="${pr.id}">
+            <div class="li-name">${esc(pr.name)}</div>
+            <div class="li-sub">${esc(tags.join(' · ') || 'ยังไม่ได้ตั้งค่า')}</div>
+          </div>
+          <button class="icon-btn" data-edit="${pr.id}">✏️</button>
+          <button class="icon-btn danger" data-del="${pr.id}">🗑</button></div>`;
+        });
+      }
+      html += '<button class="btn-primary" id="addProfile" style="width:100%;margin-top:0.5rem">+ สร้างโปรไฟล์ใหม่</button>';
+      els.sheet.innerHTML = html;
+      bindClose();
+      document.getElementById('addProfile').addEventListener('click', () => openProfileEditor(null));
+      els.sheet.querySelectorAll('[data-edit]').forEach(el => el.addEventListener('click', () => openProfileEditor(el.dataset.edit)));
+      els.sheet.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', () => {
+        if (confirm('ลบโปรไฟล์นี้?')) {
+          state.profiles = state.profiles.filter(p => p.id !== el.dataset.del);
+          state.activeIds = state.activeIds.filter(id => id !== el.dataset.del);
+          save(); renderPills(); openProfiles();
+        }
+      }));
+      openOverlay();
+    }
+
+    /* ---- Profile editor ---- */
+    function openProfileEditor(id) {
+      const editing = state.profiles.find(p => p.id === id);
+      const draft = editing
+        ? JSON.parse(JSON.stringify(editing))
+        : { id: uid(), name: '', allergens: [], diets: [], goals: [] };
+
+      let html = sheetHead(editing ? '✏️ แก้ไขโปรไฟล์' : '➕ โปรไฟล์ใหม่');
+
+      html += `<div class="field"><label>ชื่อ (เช่น ฉัน, แม่, เพื่อนนัท)</label>
+        <input type="text" id="pName" value="${esc(draft.name)}" placeholder="ใส่ชื่อ"></div>`;
+
+      html += '<div class="field"><label>สิ่งที่แพ้ (เลือกได้หลายอย่าง)</label><div class="chips" id="allergenChips">';
+      COMMON_ALLERGENS.forEach((a, i) => {
+        const on = draft.allergens.some(x => x.label === a.label);
+        html += `<span class="chip ${on ? 'allergen-on' : ''}" data-aidx="${i}">${esc(a.label)}</span>`;
+      });
+      html += '</div>';
+      html += `<input type="text" id="customAllergen" style="margin-top:0.6rem" placeholder="แพ้อย่างอื่น? พิมพ์แล้วกด Enter (เช่น โกโก้)"></div>`;
+      html += '<div class="chips" id="customChips" style="margin-top:-0.7rem;margin-bottom:1.2rem"></div>';
+
+      html += '<div class="field"><label>อาหารที่กิน</label><div class="chips" id="dietChips">';
+      DIETS.forEach(d => {
+        const on = draft.diets.includes(d.id);
+        html += `<span class="chip ${on ? 'on' : ''}" data-diet="${d.id}">${esc(d.label)}</span>`;
+      });
+      html += '</div></div>';
+
+      html += '<div class="field"><label>เป้าสุขภาพ</label><div class="chips" id="goalChips">';
+      GOALS.forEach(g => {
+        const on = draft.goals.includes(g.id);
+        html += `<span class="chip ${on ? 'on' : ''}" data-goal="${g.id}">${esc(g.label)}</span>`;
+      });
+      html += '</div></div>';
+
+      html += '<div class="row-btns"><button class="btn-save" id="saveProfile">บันทึก</button>';
+      if (editing) html += '<button class="btn-del" id="delProfile">ลบ</button>';
+      html += '<button class="btn-ghost" id="cancelProfile">ยกเลิก</button></div>';
+
+      els.sheet.innerHTML = html;
+      bindClose();
+
+      function renderCustom() {
+        const custom = draft.allergens.filter(a => a.custom);
+        document.getElementById('customChips').innerHTML = custom.map((a, i) =>
+          `<span class="chip allergen-on" data-cidx="${i}">${esc(a.label)} ✕</span>`).join('');
+        document.getElementById('customChips').querySelectorAll('[data-cidx]').forEach(el =>
+          el.addEventListener('click', () => {
+            const label = custom[+el.dataset.cidx].label;
+            draft.allergens = draft.allergens.filter(a => !(a.custom && a.label === label));
+            renderCustom();
+          }));
+      }
+      renderCustom();
+
+      els.sheet.querySelectorAll('[data-aidx]').forEach(el => el.addEventListener('click', () => {
+        const a = COMMON_ALLERGENS[+el.dataset.aidx];
+        const i = draft.allergens.findIndex(x => x.label === a.label);
+        if (i === -1) draft.allergens.push({ label: a.label, keywords: a.keywords });
+        else draft.allergens.splice(i, 1);
+        el.classList.toggle('allergen-on');
+      }));
+      document.getElementById('customAllergen').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const v = e.target.value.trim();
+          if (v && !draft.allergens.some(a => a.label === v)) {
+            draft.allergens.push({ label: v, keywords: [v.toLowerCase()], custom: true });
+            renderCustom();
+          }
+          e.target.value = '';
+        }
+      });
+      els.sheet.querySelectorAll('[data-diet]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.diet, i = draft.diets.indexOf(id);
+        if (i === -1) draft.diets.push(id); else draft.diets.splice(i, 1);
+        el.classList.toggle('on');
+      }));
+      els.sheet.querySelectorAll('[data-goal]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.goal, i = draft.goals.indexOf(id);
+        if (i === -1) draft.goals.push(id); else draft.goals.splice(i, 1);
+        el.classList.toggle('on');
+      }));
+
+      document.getElementById('saveProfile').addEventListener('click', () => {
+        draft.name = document.getElementById('pName').value.trim();
+        if (!draft.name) { alert('ใส่ชื่อโปรไฟล์ก่อนนะครับ'); return; }
+        const idx = state.profiles.findIndex(p => p.id === draft.id);
+        if (idx === -1) {
+          state.profiles.push(draft);
+          if (!state.activeIds.includes(draft.id)) state.activeIds.push(draft.id); // เปิดใช้อัตโนมัติ
+        } else state.profiles[idx] = draft;
+        save(); renderPills();
+        if (lastProduct) render(lastProduct, lastBarcode);
+        openProfiles();
+      });
+      if (editing) document.getElementById('delProfile').addEventListener('click', () => {
+        if (confirm('ลบโปรไฟล์นี้?')) {
+          state.profiles = state.profiles.filter(p => p.id !== draft.id);
+          state.activeIds = state.activeIds.filter(x => x !== draft.id);
+          save(); renderPills(); openProfiles();
+        }
+      });
+      document.getElementById('cancelProfile').addEventListener('click', () => editing ? openProfiles() : closeOverlay());
+      openOverlay();
+    }
+
+    /* ---- History ---- */
+    function openHistory() {
+      let html = sheetHead('🕘 ประวัติการสแกน');
+      if (state.history.length) html += '<button class="clear-all" id="clearHistory">ล้างประวัติทั้งหมด</button>';
+      if (!state.history.length) {
+        html += '<div class="empty">ยังไม่มีประวัติ<br>สินค้าที่สแกนจะถูกบันทึกไว้ที่นี่</div>';
+      } else {
+        state.history.forEach(h => html += listItemHtml(h, 'h'));
+      }
+      els.sheet.innerHTML = html;
+      bindClose();
+      bindListItems('h', state.history, () => { state.history = []; save(); openHistory(); }, 'clearHistory');
+      openOverlay();
+    }
+
+    /* ---- Favorites ---- */
+    function openFavorites() {
+      let html = sheetHead('⭐ รายการโปรด');
+      if (state.favorites.length) html += '<button class="clear-all" id="clearFav">ล้างรายการโปรดทั้งหมด</button>';
+      if (!state.favorites.length) {
+        html += '<div class="empty">ยังไม่มีรายการโปรด<br>กดดาว ⭐ ที่ผลตรวจเพื่อเก็บไว้ดูภายหลัง</div>';
+      } else {
+        state.favorites.forEach(f => html += listItemHtml(f, 'f'));
+      }
+      els.sheet.innerHTML = html;
+      bindClose();
+      bindListItems('f', state.favorites, () => { state.favorites = []; save(); openFavorites(); }, 'clearFav');
+      openOverlay();
+    }
+
+    function listItemHtml(item, kind) {
+      const grade = item.grade ? `<span class="badge ${NUTRI_LABEL[item.grade.toLowerCase()]?.cls || 'blue'}" style="padding:0.1rem 0.4rem;font-size:0.7rem">${item.grade}</span> ` : '';
+      return `<div class="list-item">
+        ${item.img ? `<img src="${esc(item.img)}" alt="">` : '<div class="li-img"></div>'}
+        <div class="grow" data-open="${esc(item.barcode)}">
+          <div class="li-name">${esc(item.name)}</div>
+          <div class="li-sub">${grade}${timeAgo(item.time)} · ${esc(item.barcode)}</div>
+        </div>
+        <button class="icon-btn danger" data-rm-${kind}="${esc(item.barcode)}">🗑</button>
+      </div>`;
+    }
+    function bindListItems(kind, arr, clearFn, clearBtnId) {
+      els.sheet.querySelectorAll('[data-open]').forEach(el =>
+        el.addEventListener('click', () => lookup(el.dataset.open)));
+      els.sheet.querySelectorAll(`[data-rm-${kind}]`).forEach(el =>
+        el.addEventListener('click', () => {
+          const bc = el.getAttribute(`data-rm-${kind}`);
+          if (kind === 'h') state.history = state.history.filter(x => x.barcode !== bc);
+          else state.favorites = state.favorites.filter(x => x.barcode !== bc);
+          save();
+          kind === 'h' ? openHistory() : openFavorites();
+        }));
+      const cb = document.getElementById(clearBtnId);
+      if (cb) cb.addEventListener('click', () => { if (confirm('ยืนยันลบทั้งหมด?')) clearFn(); });
+    }
+
+    els.profilesBtn.addEventListener('click', openProfiles);
+    els.historyBtn.addEventListener('click', openHistory);
+    els.favBtn.addEventListener('click', openFavorites);
+
+    /* ===================== Init ===================== */
+    renderPills();
+  </script>
+</body>
+
+</html>
