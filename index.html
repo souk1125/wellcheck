@@ -7,6 +7,13 @@
   <meta name="theme-color" content="#16213e">
   <title>WellCheck — ตรวจส่วนผสมสินค้า</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;700&display=swap" rel="stylesheet">
+  <!-- PWA -->
+  <link rel="manifest" id="manifestLink">
+  <link rel="apple-touch-icon" id="appleIcon">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WellCheck">
   <style>
     :root {
       --purple: #a78bfa;
@@ -69,6 +76,19 @@
       letter-spacing: 0.18em;
       text-transform: uppercase;
     }
+
+    .install-btn {
+      margin-top: 0.9rem;
+      min-height: auto;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--card-hi);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      padding: 0.5rem 1.15rem;
+      border-radius: 999px;
+    }
+    .install-btn:hover { background: rgba(96, 165, 250, 0.2); }
 
     /* ---------- Toolbar ---------- */
     .toolbar { width: 100%; margin-top: 1.5rem; animation: fadeUp 0.8s 0.1s ease both; }
@@ -393,6 +413,7 @@
     <header class="hero">
       <h1>WellCheck</h1>
       <p class="subtitle">สแกนก่อนกิน · รู้ทันส่วนผสม</p>
+      <button id="installBtn" class="install-btn" style="display:none">⬇️ ติดตั้งแอป</button>
     </header>
 
     <nav class="toolbar">
@@ -1082,6 +1103,101 @@
 
     /* ===================== Init ===================== */
     renderPills();
+  </script>
+
+  <script>
+    /* ===================== PWA ===================== */
+    // วาดไอคอนแอปด้วย canvas (ไม่ต้องมีไฟล์รูป)
+    function makeIcon(size) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, '#a78bfa');
+      g.addColorStop(0.5, '#60a5fa');
+      g.addColorStop(1, '#34d399');
+      const r = size * 0.22;
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(r, 0);
+      x.arcTo(size, 0, size, size, r);
+      x.arcTo(size, size, 0, size, r);
+      x.arcTo(0, size, 0, 0, r);
+      x.arcTo(0, 0, size, 0, r);
+      x.closePath();
+      x.fill();
+      x.strokeStyle = '#ffffff';
+      x.lineWidth = size * 0.09;
+      x.lineCap = 'round';
+      x.lineJoin = 'round';
+      x.beginPath();
+      x.moveTo(size * 0.28, size * 0.52);
+      x.lineTo(size * 0.44, size * 0.68);
+      x.lineTo(size * 0.74, size * 0.34);
+      x.stroke();
+      return c.toDataURL('image/png');
+    }
+
+    (function setupManifest() {
+      try {
+        const dir = location.href.replace(/[^/]*$/, ''); // โฟลเดอร์ของหน้านี้ (รองรับ subpath ของ GitHub Pages)
+        const icon192 = makeIcon(192), icon512 = makeIcon(512);
+        const manifest = {
+          name: 'WellCheck — ตรวจส่วนผสมสินค้า',
+          short_name: 'WellCheck',
+          description: 'สแกนบาร์โค้ดเช็คส่วนผสม สารก่อภูมิแพ้ และคำเตือนสุขภาพ',
+          start_url: dir,
+          scope: dir,
+          display: 'standalone',
+          orientation: 'portrait',
+          lang: 'th',
+          background_color: '#16213e',
+          theme_color: '#16213e',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('manifestLink').href = URL.createObjectURL(blob);
+        document.getElementById('appleIcon').href = makeIcon(180);
+      } catch (e) { /* ไม่เป็นไร — แอปยังใช้ได้ */ }
+    })();
+
+    // ลงทะเบียน service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+
+    // ปุ่มติดตั้ง (Android / Desktop Chrome)
+    const installBtn = document.getElementById('installBtn');
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) { installBtn.textContent = '⬇️ ติดตั้งแอป'; installBtn.style.display = 'inline-block'; }
+    });
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      } else if (isIOS) {
+        alert('ติดตั้งบน iPhone:\n1. กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่าง\n2. เลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)');
+      }
+    });
+    window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; });
+
+    // iOS ไม่มี beforeinstallprompt → โชว์ปุ่มวิธีติดตั้งเอง
+    if (isIOS && !isStandalone) {
+      installBtn.textContent = '📲 วิธีติดตั้งบน iPhone';
+      installBtn.style.display = 'inline-block';
+    }
   </script>
 </body>
 
