@@ -1,5 +1,5 @@
 /* WellCheck Service Worker — app shell cache + offline */
-const CACHE = 'wellcheck-v1';
+const CACHE = 'wellcheck-v2';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {

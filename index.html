@@ -181,24 +181,19 @@
     #reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; }
     #reader img { display: none !important; }
 
-    .scan-frame {
-      position: absolute;
-      inset: 18% 12%;
-      border: 2px solid rgba(52, 211, 153, 0.75);
-      border-radius: 14px;
-      box-shadow: 0 0 0 100vmax rgba(15, 52, 96, 0.4);
-      display: none;
-      pointer-events: none;
-    }
-    .video-wrap.live .scan-frame { display: block; }
-
     .scan-line {
       position: absolute;
-      left: 0; right: 0;
+      left: 8%; right: 8%;
       height: 2px;
+      border-radius: 2px;
       background: linear-gradient(90deg, transparent, var(--green), transparent);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+      display: none;
+      z-index: 3;
+      pointer-events: none;
       animation: scanMove 2s ease-in-out infinite;
     }
+    .video-wrap.live .scan-line { display: block; }
 
     .placeholder { text-align: center; color: var(--faint); font-weight: 300; padding: 1rem; }
     .placeholder .glow-ring {
@@ -429,15 +424,15 @@
     <section class="scanner">
       <div class="video-wrap" id="videoWrap">
         <div id="reader"></div>
-        <div class="scan-frame"><div class="scan-line"></div></div>
+        <div class="scan-line"></div>
         <div class="placeholder" id="placeholder">
           <div class="glow-ring"></div>
-          กดเริ่มสแกน แล้วเล็งบาร์โค้ดให้อยู่ในกรอบ
+          กดเริ่มสแกน แล้วเล็งบาร์โค้ด/QR ให้อยู่ในกรอบ
         </div>
       </div>
 
       <div class="controls">
-        <button class="btn-primary" id="startBtn">📷 เริ่มสแกนบาร์โค้ด</button>
+        <button class="btn-primary" id="startBtn">📷 เริ่มสแกน (บาร์โค้ด / QR)</button>
         <button class="btn-stop" id="stopBtn" style="display:none">หยุดสแกน</button>
         <div class="manual">
           <input type="text" id="manualInput" inputmode="numeric"
@@ -588,29 +583,47 @@
     // map ชื่อ format → enum ของไลบรารี (เฉพาะที่รองรับ)
     function supportedFormats() {
       const F = window.Html5QrcodeSupportedFormats || {};
-      return ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128', 'CODE_39', 'ITF', 'CODABAR']
+      return ['QR_CODE', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128', 'CODE_39',
+        'ITF', 'CODABAR', 'DATA_MATRIX', 'AZTEC', 'PDF_417']
         .map(k => F[k]).filter(v => v !== undefined);
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      if (scanHandled) return;
+      scanHandled = true;
+      stopScan();
+      const fmt = (decodedResult && decodedResult.result && decodedResult.result.format
+        && decodedResult.result.format.formatName) || '';
+      // QR ที่ไม่ใช่ตัวเลขล้วน → แสดงเนื้อหา QR; นอกนั้นถือเป็นบาร์โค้ดสินค้า
+      if (fmt === 'QR_CODE' && !/^\d{6,}$/.test(decodedText.trim())) {
+        renderQR(decodedText);
+      } else {
+        lookup(decodedText);
+      }
     }
 
     async function startScan() {
       if (!scanLibReady) return;
       try {
         scanHandled = false;
-        html5qr = new Html5Qrcode('reader', { formatsToSupport: supportedFormats(), verbose: false });
+        html5qr = new Html5Qrcode('reader', {
+          formatsToSupport: supportedFormats(),
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }, // ใช้ตัวถอดรหัสเนทีฟถ้ามี → เร็วขึ้นมากบน Android
+          verbose: false,
+        });
         els.videoWrap.classList.add('live');
         els.startBtn.style.display = 'none';
         els.stopBtn.style.display = 'block';
         els.cameraHint.textContent = '';
-        setStatus('กำลังเล็งหาบาร์โค้ด', true);
+        setStatus('กำลังเล็งหาโค้ด', true);
         await html5qr.start(
           { facingMode: 'environment' },
-          { fps: 10 },
-          (decodedText) => {
-            if (scanHandled) return;
-            scanHandled = true;
-            stopScan();
-            lookup(decodedText);
+          {
+            fps: 15,
+            qrbox: (vw, vh) => { const s = Math.floor(Math.min(vw, vh) * 0.75); return { width: s, height: s }; },
+            disableFlip: true,
           },
+          onScanSuccess,
           () => { } // ไม่พบในเฟรมนี้ — เงียบไว้
         );
       } catch (err) {
@@ -829,6 +842,20 @@
     function renderError(msg) {
       els.result.innerHTML = `<div class="error-box">เกิดข้อผิดพลาด: ${esc(msg)}<br>ลองใหม่อีกครั้ง</div>`;
       els.result.classList.add('show');
+    }
+    function renderQR(text) {
+      setStatus('');
+      const t = text.trim();
+      const isUrl = /^https?:\/\//i.test(t);
+      let body = '<div class="section-title">ผลสแกน QR Code</div>';
+      body += `<div class="ingredients-text" style="word-break:break-all">${esc(text)}</div>`;
+      if (isUrl) {
+        body += `<a href="${esc(t)}" target="_blank" rel="noopener" class="btn-primary"
+          style="display:block;text-align:center;text-decoration:none;margin-top:1rem;line-height:1.4">เปิดลิงก์ ↗</a>`;
+      }
+      els.result.innerHTML = `<div class="card">${body}</div>`;
+      els.result.classList.add('show');
+      els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     /* ===================== History & Favorites ===================== */
