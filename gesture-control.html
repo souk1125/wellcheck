@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Air Touch — ควบคุมด้วยมือผ่านกล้อง</title>
+<style>
+  :root{
+    --bg-0:#0b0e14;
+    --bg-1:#11151f;
+    --line:#232a38;
+    --ink:#e8ecf4;
+    --ink-dim:#7c8698;
+    --accent:#5eead4;
+    --accent-2:#f0a868;
+    --danger:#f97066;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--bg-0); color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    overflow:hidden; overscroll-behavior:none;
+  }
+  #stage{position:fixed; inset:0;}
+  video{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; transform:scaleX(-1);
+    opacity:0.35; filter:saturate(0.4) brightness(0.6);
+  }
+  canvas#overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+
+  #topbar{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; z-index:20;
+    background:linear-gradient(to bottom, rgba(11,14,20,0.9), transparent);
+  }
+  #brand{display:flex; align-items:baseline; gap:8px;}
+  #brand .mark{font-size:20px; letter-spacing:0.5px; font-weight:700;}
+  #brand .sub{font-size:11px; color:var(--ink-dim); letter-spacing:1px; text-transform:uppercase;}
+  #status{
+    font-size:11px; color:var(--ink-dim); text-align:right; line-height:1.5;
+  }
+  #status b{color:var(--accent);}
+
+  #startScreen{
+    position:absolute; inset:0; z-index:50;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:32px; gap:18px;
+    background:radial-gradient(ellipse at 50% 30%, #182033 0%, var(--bg-0) 70%);
+  }
+  #startScreen h1{
+    font-size:26px; margin:0; font-weight:700; letter-spacing:0.3px;
+  }
+  #startScreen p{
+    max-width:340px; color:var(--ink-dim); font-size:14px; line-height:1.7; margin:0;
+  }
+  #startBtn{
+    margin-top:10px; padding:16px 36px; border-radius:100px; border:none;
+    background:var(--accent); color:#04241e; font-size:16px; font-weight:700;
+    letter-spacing:0.3px;
+  }
+  #startBtn:active{transform:scale(0.97);}
+  #hint{font-size:12px; color:var(--ink-dim);}
+  .dot-row{display:flex; gap:6px; margin-top:6px;}
+  .dot-row span{width:6px; height:6px; border-radius:50%; background:var(--line);}
+
+  #menu{
+    position:absolute; inset:0; z-index:10;
+    display:grid; grid-template-columns:repeat(3,1fr); gap:5vw;
+    place-items:center; padding:14vh 8vw 12vh;
+  }
+  .tile{
+    width:min(24vw,110px); height:min(24vw,110px);
+    border-radius:26px;
+    background:var(--bg-1); border:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px; transition:transform .12s ease, background .12s ease, border-color .12s ease;
+    position:relative;
+  }
+  .tile .ic{font-size:30px;}
+  .tile .lb{font-size:11px; color:var(--ink-dim); letter-spacing:0.3px;}
+  .tile.hover{
+    transform:scale(1.08);
+    border-color:var(--accent);
+    background:#132420;
+  }
+  .tile.pressed{
+    transform:scale(0.94);
+    background:var(--accent); border-color:var(--accent);
+  }
+  .tile.pressed .lb, .tile.pressed .ic{color:#04241e; filter:none;}
+  .tile .ring{
+    position:absolute; inset:-6px; border-radius:32px;
+    border:2px solid var(--accent); opacity:0;
+    transform:scale(0.8);
+  }
+  .tile.hover .ring{
+    opacity:1; animation:fillring 0.6s linear forwards;
+  }
+  @keyframes fillring{
+    from{ clip-path:inset(0 100% 0 0); }
+    to{ clip-path:inset(0 0 0 0); }
+  }
+
+  #toast{
+    position:absolute; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--bg-1); border:1px solid var(--line); color:var(--ink);
+    padding:10px 20px; border-radius:100px; font-size:13px; z-index:30;
+    opacity:0; transition:opacity .2s ease, transform .2s ease; pointer-events:none;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  #cursor{
+    position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px;
+    border-radius:50%; border:2px solid var(--accent);
+    z-index:40; pointer-events:none; transition:border-color .1s, background .1s;
+    display:none;
+  }
+  #cursor.pinch{ background:var(--accent); border-color:var(--accent); }
+  #cursor::after{
+    content:''; position:absolute; inset:9px; border-radius:50%; background:var(--accent);
+  }
+
+  #calScreen{
+    position:absolute; inset:0; z-index:45; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:rgba(11,14,20,0.92); text-align:center; padding:32px;
+  }
+  #calScreen h2{margin:0; font-size:18px;}
+  #calScreen p{margin:0; color:var(--ink-dim); font-size:13px; max-width:300px; line-height:1.6;}
+  #noHandBadge{
+    position:absolute; top:60px; left:50%; transform:translateX(-50%);
+    font-size:12px; color:var(--danger); background:rgba(249,112,102,0.1);
+    border:1px solid rgba(249,112,102,0.4); padding:6px 14px; border-radius:100px;
+    z-index:20; display:none;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+
+  <div id="topbar">
+    <div id="brand">
+      <span class="mark">Air Touch</span>
+      <span class="sub">webcam gesture demo</span>
+    </div>
+    <div id="status">
+      มือ: <b id="handState">ไม่พบ</b><br>
+      FPS: <span id="fps">-</span>
+    </div>
+  </div>
+
+  <div id="noHandBadge">มองไม่เห็นมือ — ยกมือให้เข้ากล้อง</div>
+
+  <div id="menu">
+    <div class="tile" data-name="ไฟล์"><div class="ring"></div><div class="ic">📁</div><div class="lb">ไฟล์</div></div>
+    <div class="tile" data-name="รูปภาพ"><div class="ring"></div><div class="ic">🖼️</div><div class="lb">รูปภาพ</div></div>
+    <div class="tile" data-name="เพลง"><div class="ring"></div><div class="ic">🎵</div><div class="lb">เพลง</div></div>
+    <div class="tile" data-name="เว็บ"><div class="ring"></div><div class="ic">🌐</div><div class="lb">เว็บ</div></div>
+    <div class="tile" data-name="แชท"><div class="ring"></div><div class="ic">💬</div><div class="lb">แชท</div></div>
+    <div class="tile" data-name="ตั้งค่า"><div class="ring"></div><div class="ic">⚙️</div><div class="lb">ตั้งค่า</div></div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="cursor"></div>
+
+  <div id="startScreen">
+    <h1>ยกมือขึ้น ควบคุมหน้าจอ</h1>
+    <p>
+      ใช้กล้องมือถือจับตำแหน่งนิ้วชี้แทนเมาส์ และ "หยิบจับ" (นิ้วโป้ง+นิ้วชี้แตะกัน)
+      แทนการคลิก ลองเล็งไปที่ไอคอนแล้วหยิบดูครับ
+    </p>
+    <button id="startBtn">เปิดกล้อง &amp; เริ่มใช้งาน</button>
+    <span id="hint">ต้องอนุญาตกล้องก่อน · ใช้ได้ดีสุดในที่แสงสว่างพอ</span>
+  </div>
+
+  <div id="calScreen">
+    <h2>กำลังโหลดโมเดลจับมือ...</h2>
+    <p id="calMsg">รอสักครู่ ระบบกำลังเตรียมกล้องและโมเดล MediaPipe</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+  const video = document.getElementById('cam');
+  const overlay = document.getElementById('overlay');
+  const ctx = overlay.getContext('2d');
+  const cursor = document.getElementById('cursor');
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const calScreen = document.getElementById('calScreen');
+  const calMsg = document.getElementById('calMsg');
+  const handStateEl = document.getElementById('handState');
+  const fpsEl = document.getElementById('fps');
+  const noHandBadge = document.getElementById('noHandBadge');
+  const toast = document.getElementById('toast');
+  const tiles = Array.from(document.querySelectorAll('.tile'));
+
+  let W=0, H=0;
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
+    overlay.width = W * dpr; overlay.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---- smoothing state ----
+  let smoothX = W/2, smoothY = H/2;
+  const SMOOTH = 0.35; // lower = smoother/slower
+  let isPinching = false;
+  let pinchStartTile = null;
+  let hoverTile = null;
+  let lastHandSeen = 0;
+
+  // fps
+  let frameCount=0, lastFpsTime=performance.now();
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove('show'), 1400);
+  }
+
+  function setHoverTile(tile){
+    if(hoverTile === tile) return;
+    if(hoverTile) hoverTile.classList.remove('hover');
+    hoverTile = tile;
+    if(hoverTile) hoverTile.classList.add('hover');
+  }
+
+  function triggerTile(tile){
+    tile.classList.add('pressed');
+    setTimeout(()=>tile.classList.remove('pressed'), 220);
+    showToast('เปิด "' + tile.dataset.name + '"');
+    if(navigator.vibrate) navigator.vibrate(30);
+  }
+
+  function pointFromLandmarks(lm){
+    // index fingertip = 8, thumb tip = 4, wrist = 0, index MCP = 5 (MediaPipe Hands)
+    const idx = lm[8];
+    const thumb = lm[4];
+    // mirror x because video is mirrored (scaleX(-1)) to feel natural
+    const px = (1 - idx.x) * W;
+    const py = idx.y * H;
+    // landmark coords are normalized per-axis; scale x by the camera's
+    // aspect ratio so distances are isotropic
+    const aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
+    const pinchDist = Math.hypot((idx.x - thumb.x) * aspect, idx.y - thumb.y);
+    // normalize by palm length (wrist -> index MCP) so the pinch threshold
+    // stays constant no matter how far the hand is from the camera
+    const palm = Math.hypot((lm[5].x - lm[0].x) * aspect, lm[5].y - lm[0].y) || 1e-6;
+    return {px, py, ratio: pinchDist / palm};
+  }
+
+  function onResults(results){
+    const now = performance.now();
+    frameCount++;
+    if(now - lastFpsTime > 500){
+      fpsEl.textContent = Math.round(frameCount / ((now-lastFpsTime)/1000));
+      frameCount = 0; lastFpsTime = now;
+    }
+
+    ctx.clearRect(0,0,W,H);
+
+    const hands = results.multiHandLandmarks;
+    if(!hands || hands.length === 0){
+      handStateEl.textContent = 'ไม่พบ';
+      cursor.style.display = 'none';
+      noHandBadge.style.display = (performance.now() - lastHandSeen > 500) ? 'block' : 'none';
+      setHoverTile(null);
+      // drop any in-progress pinch so re-entering the frame can't fire a phantom click
+      isPinching = false;
+      pinchStartTile = null;
+      return;
+    }
+    lastHandSeen = performance.now();
+    noHandBadge.style.display = 'none';
+
+    const lm = hands[0];
+    const {px, py, ratio} = pointFromLandmarks(lm);
+
+    // smoothing
+    smoothX += (px - smoothX) * SMOOTH;
+    smoothY += (py - smoothY) * SMOOTH;
+
+    cursor.style.display = 'block';
+    cursor.style.left = smoothX + 'px';
+    cursor.style.top = smoothY + 'px';
+
+    // pinch threshold: thumb-index distance as a fraction of palm length,
+    // so it works at any distance from the camera
+    const PINCH_ON = 0.35;
+    const PINCH_OFF = 0.55;
+    const pinchNow = ratio < (isPinching ? PINCH_OFF : PINCH_ON);
+
+    handStateEl.textContent = pinchNow ? 'หยิบจับ' : 'ชี้';
+    cursor.classList.toggle('pinch', pinchNow);
+
+    // find tile under cursor
+    let under = null;
+    for(const t of tiles){
+      const r = t.getBoundingClientRect();
+      if(smoothX >= r.left && smoothX <= r.right && smoothY >= r.top && smoothY <= r.bottom){
+        under = t; break;
+      }
+    }
+    setHoverTile(under);
+
+    if(pinchNow && !isPinching){
+      // pinch just started
+      pinchStartTile = under;
+    }
+    if(!pinchNow && isPinching){
+      // pinch released -> trigger if released over same tile it started on
+      if(pinchStartTile && pinchStartTile === under){
+        triggerTile(pinchStartTile);
+      }
+      pinchStartTile = null;
+    }
+    isPinching = pinchNow;
+
+    // draw skeleton (subtle)
+    ctx.save();
+    ctx.translate(W,0); ctx.scale(-1,1); // mirror to match video
+    ctx.strokeStyle = 'rgba(94,234,212,0.5)';
+    ctx.fillStyle = 'rgba(94,234,212,0.8)';
+    ctx.lineWidth = 2;
+    const conns = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+                   [0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],
+                   [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+    ctx.beginPath();
+    for(const [a,b] of conns){
+      ctx.moveTo(lm[a].x*W, lm[a].y*H);
+      ctx.lineTo(lm[b].x*W, lm[b].y*H);
+    }
+    ctx.stroke();
+    for(const p of lm){
+      ctx.beginPath();
+      ctx.arc(p.x*W, p.y*H, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  let hands;
+  let sending = false;
+
+  async function frameLoop(){
+    // send frames one at a time; skip a frame if the model is still busy
+    if(video.readyState >= 2 && !sending){
+      sending = true;
+      try{ await hands.send({image:video}); }
+      finally{ sending = false; }
+    }
+    requestAnimationFrame(frameLoop);
+  }
+
+  async function start(){
+    startBtn.disabled = true;
+    startBtn.textContent = 'กำลังขอสิทธิ์กล้อง...';
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} },
+        audio:false
+      });
+      video.srcObject = stream;
+      await video.play();
+    }catch(err){
+      startBtn.disabled = false;
+      startBtn.textContent = 'เปิดกล้อง & เริ่มใช้งาน';
+      alert('ไม่สามารถเปิดกล้องได้: ' + err.message + '\n\nกล้องใช้ได้เฉพาะผ่าน https:// หรือ http://localhost เท่านั้น ถ้าเปิดแบบ file:// หรือ http:// ผ่าน IP ในวง LAN เบราว์เซอร์จะบล็อกกล้องครับ');
+      return;
+    }
+
+    startScreen.style.display = 'none';
+    calScreen.style.display = 'flex';
+
+    try{
+      hands = new Hands({locateFile:(f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+      hands.setOptions({
+        maxNumHands:1,
+        modelComplexity:0,
+        minDetectionConfidence:0.6,
+        minTrackingConfidence:0.5
+      });
+      hands.onResults(onResults);
+
+      // warm up the model with the first frame, then run the loop
+      await hands.send({image:video});
+      calScreen.style.display = 'none';
+      requestAnimationFrame(frameLoop);
+    }catch(err){
+      calMsg.textContent = 'โหลดโมเดลไม่สำเร็จ: ' + err.message + ' (ต้องมีอินเทอร์เน็ตให้โหลด MediaPipe จาก CDN)';
+    }
+  }
+
+  startBtn.addEventListener('click', start);
+})();
+</script>
+</body>
+</html>
