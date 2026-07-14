@@ -109,7 +109,7 @@
   #kb{
     position:absolute; inset:0; z-index:10; display:none;
     flex-direction:column; align-items:center; justify-content:flex-end;
-    padding:0 2vw 3vh; gap:7px;
+    padding:0 2vw 7vh; gap:7px;
   }
   #kb.open{display:flex;}
   #typedBar{
@@ -317,10 +317,10 @@
   const slots = [0,1].map(i => ({
     x: W/2, y: H/2,
     pinch: false,
-    startEl: null,   // element the pinch started on
     hover: null,
     active: false,
     lastSeen: 0,
+    lastPress: 0,
     cursorEl: document.getElementById('cursor' + i)
   }));
   let hoveredEls = new Set();
@@ -375,9 +375,16 @@
     // index fingertip = 8, thumb tip = 4, wrist = 0, index MCP = 5 (MediaPipe Hands)
     const idx = lm[8];
     const thumb = lm[4];
-    // mirror x because video is mirrored (scaleX(-1)) to feel natural
-    const px = (1 - idx.x) * W;
-    const py = idx.y * H;
+    // pointer = midpoint of thumb & index tips — it stays put while pinching,
+    // unlike the fingertip which swings during the pinch gesture itself
+    // (mirror x because video is mirrored with scaleX(-1))
+    const nx = 1 - (idx.x + thumb.x) / 2;
+    const ny = (idx.y + thumb.y) / 2;
+    // map only the central region of the camera frame to the full screen,
+    // so screen edges/corners are reachable without the hand leaving the frame
+    const MX = 0.15, MY = 0.18;
+    const px = Math.min(1, Math.max(0, (nx - MX) / (1 - 2*MX))) * W;
+    const py = Math.min(1, Math.max(0, (ny - MY) / (1 - 2*MY))) * H;
     // landmark coords are normalized per-axis; scale x by the camera's
     // aspect ratio so distances are isotropic
     const aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
@@ -416,13 +423,11 @@
     const under = hitTest(slot.x, slot.y);
     slot.hover = under;
 
-    if(pinchNow && !slot.pinch){
-      slot.startEl = under; // pinch just started
-    }
-    if(!pinchNow && slot.pinch){
-      // pinch released -> trigger if released over the element it started on
-      if(slot.startEl && slot.startEl === under) pressEl(slot.startEl);
-      slot.startEl = null;
+    // trigger on pinch START (poke feel — the character appears immediately);
+    // hysteresis means the hand must open again before the next press
+    if(pinchNow && !slot.pinch && under && now - slot.lastPress > 200){
+      slot.lastPress = now;
+      pressEl(under);
     }
     slot.pinch = pinchNow;
   }
@@ -431,7 +436,6 @@
     // drop any in-progress pinch so re-entering the frame can't fire a phantom click
     slot.active = false;
     slot.pinch = false;
-    slot.startEl = null;
     slot.hover = null;
     slot.cursorEl.style.display = 'none';
     slot.cursorEl.classList.remove('pinch');
